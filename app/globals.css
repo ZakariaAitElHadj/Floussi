@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+html, body {
+  background: #0E1420;
+  color: #E7ECF3;
+  font-family: 'Inter', sans-serif;
+}
+
+::selection {
+  background: #E3A542;
+  color: #0E1420;
+}
+
+.card {
+  background: #141B29;
+  border: 1px solid #2A3547;
+  border-radius: 12px;
+}
+
+.pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  border: 1px solid #2A3547;
+  border-radius: 20px;
+  padding: 4px 10px;
+  color: #8A94A6;
+}
+
+input, select {
+  background: #182236;
+  border: 1px solid #2A3547;
+  color: #E7ECF3;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+  outline: none;
+}
+input:focus, select:focus {
+  border-color: #4FD1C5;
+}
