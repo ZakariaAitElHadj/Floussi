@@ -16,7 +16,7 @@ export default function LoginScreen() {
     <div className="min-h-screen flex items-center justify-center px-6">
       <div className="card w-full max-w-sm p-8 text-center">
         <div className="font-mono text-xs text-teal mb-3 tracking-wide">
-          expenses.local
+          Zakaria.Expenses Tracker
         </div>
         <h1 className="font-display font-semibold text-2xl mb-2">
           Track what you spend
