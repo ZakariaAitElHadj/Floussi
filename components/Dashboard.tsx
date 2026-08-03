@@ -145,7 +145,7 @@ export default function Dashboard({ session }: { session: Session }) {
                       <strong>Your goal:</strong> save {((settings.savings_goal / settings.salary) * 100 || 0).toFixed(0)}% of your salary ({settings.savings_goal.toFixed(0)} {settings.currency}).
                     </div>
                     <div>
-                      <strong>Spendable:</strong> {((settings.salary - settings.savings_goal) || 0).toFixed(0)} {settings.currency} — that's {(((settings.salary - settings.savings_goal) / settings.salary) * 100 || 0).toFixed(0)}% of your salary.
+                      <strong>Spendable:</strong> {((settings.salary - settings.savings_goal) || 0).toFixed(0)} {settings.currency} — that&apos;s {(((settings.salary - settings.savings_goal) / settings.salary) * 100 || 0).toFixed(0)}% of your salary.
                     </div>
                   
                   </div>
