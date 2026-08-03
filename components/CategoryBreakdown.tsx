@@ -51,8 +51,8 @@ export default function CategoryBreakdown({
     onChanged();
   };
 
-  const updateBudget = async (id: string, value: number) => {
-    await supabase.from("categories").update({ budget: value }).eq("id", id);
+  const updateCategory = async (id: string, name: string, value: number) => {
+    await supabase.from("categories").update({ name, budget: value }).eq("id", id);
     onChanged();
   };
 
@@ -74,7 +74,7 @@ export default function CategoryBreakdown({
               category={c}
               spent={spent}
               currency={currency}
-              onSaveBudget={(v) => updateBudget(c.id, v)}
+              onSaveCategory={(name, v) => updateCategory(c.id, name, v)}
               onRemove={() => removeCategory(c.id)}
             />
           );
@@ -121,16 +121,17 @@ function CategoryRow({
   category,
   spent,
   currency,
-  onSaveBudget,
+  onSaveCategory,
   onRemove,
 }: {
   category: Category;
   spent: number;
   currency: string;
-  onSaveBudget: (value: number) => void;
+  onSaveCategory: (name: string, value: number) => void;
   onRemove: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(category.name);
   const [value, setValue] = useState(String(category.budget));
 
   const pct = category.budget > 0 ? Math.min(100, (spent / category.budget) * 100) : 0;
@@ -139,7 +140,9 @@ function CategoryRow({
   const commit = () => {
     setEditing(false);
     const num = Number(value) || 0;
-    if (num !== category.budget) onSaveBudget(num);
+    if (name.trim() !== category.name || num !== category.budget) {
+      onSaveCategory(name.trim() || category.name, num);
+    }
   };
 
   return (
@@ -147,7 +150,28 @@ function CategoryRow({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 text-sm">
           <span>{category.emoji}</span>
-          <span>{category.name}</span>
+          {editing ? (
+            <input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={commit}
+              onKeyDown={(e) => e.key === "Enter" && commit()}
+              className="w-32 !py-1 !px-2 text-xs"
+            />
+          ) : (
+            <button
+              onClick={() => {
+                setName(category.name);
+                setValue(String(category.budget));
+                setEditing(true);
+              }}
+              className="font-mono text-sm text-muted hover:text-teal underline decoration-dotted underline-offset-2"
+              title="Click to edit category"
+            >
+              {category.name}
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <span className={`font-mono text-xs ${over ? "text-danger" : "text-muted"}`}>
@@ -155,7 +179,6 @@ function CategoryRow({
           </span>
           {editing ? (
             <input
-              autoFocus
               type="number"
               value={value}
               onChange={(e) => setValue(e.target.value)}
@@ -164,16 +187,9 @@ function CategoryRow({
               className="w-20 !py-1 !px-2 text-xs"
             />
           ) : (
-            <button
-              onClick={() => {
-                setValue(String(category.budget));
-                setEditing(true);
-              }}
-              className="font-mono text-xs text-muted hover:text-teal underline decoration-dotted underline-offset-2"
-              title="Click to edit budget"
-            >
+            <span className="font-mono text-xs text-muted">
               {category.budget.toFixed(2)} {currency}
-            </button>
+            </span>
           )}
           <button
             onClick={onRemove}
