@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type FocusEvent, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { categoryTotalsForMonth, currentMonthKey } from "@/lib/expenseCalc";
 import { PALETTE } from "@/lib/defaultCategories";
@@ -146,17 +146,23 @@ function CategoryRow({
     }
   };
 
+  const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    const related = event.relatedTarget as Node | null;
+    if (!related || !event.currentTarget.contains(related)) {
+      commit();
+    }
+  };
+
   return (
     <div className="px-5 py-4">
       <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-2 text-sm" onBlur={handleBlur}>
           {editing ? (
             <>
               <input
                 autoFocus
                 value={emoji}
                 onChange={(e) => setEmoji(e.target.value)}
-                onBlur={commit}
                 onKeyDown={(e) => e.key === "Enter" && commit()}
                 className="w-12 !py-1 !px-2 text-xs text-center"
                 aria-label="Category icon"
@@ -164,7 +170,6 @@ function CategoryRow({
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                onBlur={commit}
                 onKeyDown={(e) => e.key === "Enter" && commit()}
                 className="w-32 !py-1 !px-2 text-xs"
                 aria-label="Category name"
