@@ -51,8 +51,8 @@ export default function CategoryBreakdown({
     onChanged();
   };
 
-  const updateCategory = async (id: string, name: string, value: number) => {
-    await supabase.from("categories").update({ name, budget: value }).eq("id", id);
+  const updateCategory = async (id: string, name: string, emoji: string, value: number) => {
+    await supabase.from("categories").update({ name, emoji, budget: value }).eq("id", id);
     onChanged();
   };
 
@@ -74,7 +74,7 @@ export default function CategoryBreakdown({
               category={c}
               spent={spent}
               currency={currency}
-              onSaveCategory={(name, v) => updateCategory(c.id, name, v)}
+              onSaveCategory={(name, emoji, v) => updateCategory(c.id, name, emoji, v)}
               onRemove={() => removeCategory(c.id)}
             />
           );
@@ -127,10 +127,11 @@ function CategoryRow({
   category: Category;
   spent: number;
   currency: string;
-  onSaveCategory: (name: string, value: number) => void;
+  onSaveCategory: (name: string, emoji: string, value: number) => void;
   onRemove: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [emoji, setEmoji] = useState(category.emoji);
   const [name, setName] = useState(category.name);
   const [value, setValue] = useState(String(category.budget));
 
@@ -140,8 +141,8 @@ function CategoryRow({
   const commit = () => {
     setEditing(false);
     const num = Number(value) || 0;
-    if (name.trim() !== category.name || num !== category.budget) {
-      onSaveCategory(name.trim() || category.name, num);
+    if (name.trim() !== category.name || num !== category.budget || emoji !== category.emoji) {
+      onSaveCategory(name.trim() || category.name, emoji || category.emoji, num);
     }
   };
 
@@ -149,28 +150,42 @@ function CategoryRow({
     <div className="px-5 py-4">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 text-sm">
-          <span>{category.emoji}</span>
           {editing ? (
-            <input
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={commit}
-              onKeyDown={(e) => e.key === "Enter" && commit()}
-              className="w-32 !py-1 !px-2 text-xs"
-            />
+            <>
+              <input
+                autoFocus
+                value={emoji}
+                onChange={(e) => setEmoji(e.target.value)}
+                onBlur={commit}
+                onKeyDown={(e) => e.key === "Enter" && commit()}
+                className="w-12 !py-1 !px-2 text-xs text-center"
+                aria-label="Category icon"
+              />
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onBlur={commit}
+                onKeyDown={(e) => e.key === "Enter" && commit()}
+                className="w-32 !py-1 !px-2 text-xs"
+                aria-label="Category name"
+              />
+            </>
           ) : (
-            <button
-              onClick={() => {
-                setName(category.name);
-                setValue(String(category.budget));
-                setEditing(true);
-              }}
-              className="font-mono text-sm text-muted hover:text-teal underline decoration-dotted underline-offset-2"
-              title="Click to edit category"
-            >
-              {category.name}
-            </button>
+            <>
+              <span>{category.emoji}</span>
+              <button
+                onClick={() => {
+                  setEmoji(category.emoji);
+                  setName(category.name);
+                  setValue(String(category.budget));
+                  setEditing(true);
+                }}
+                className="font-mono text-sm text-muted hover:text-teal underline decoration-dotted underline-offset-2"
+                title="Click to edit category"
+              >
+                {category.name}
+              </button>
+            </>
           )}
         </div>
         <div className="flex items-center gap-3">
