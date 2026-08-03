@@ -23,6 +23,9 @@ export default function History({
   currency: string;
   onChanged: () => void;
 }) {
+  type View = "week" | "month" | "all";
+  const [view, setView] = useState<View>("week");
+  const [hasInteracted, setHasInteracted] = useState(false);
   const months = useMemo(() => listAvailableMonths(expenses), [expenses]);
   const [selected, setSelected] = useState(currentMonthKey());
 
@@ -34,7 +37,24 @@ export default function History({
     () => expensesForMonth(expenses, selected),
     [expenses, selected]
   );
-  const total = useMemo(() => totalForMonth(expenses, selected), [expenses, selected]);
+  const weekExpenses = useMemo(() => {
+    const now = new Date();
+    const start = new Date(now);
+    start.setDate(now.getDate() - 6);
+    start.setHours(0, 0, 0, 0);
+    return expenses.filter((e) => {
+      const d = new Date(e.expense_date + "T00:00:00");
+      return d >= start && d <= now;
+    });
+  }, [expenses]);
+
+  const visibleExpenses = useMemo(() => {
+    if (view === "week") return weekExpenses;
+    if (view === "month") return monthExpenses;
+    return expenses;
+  }, [view, weekExpenses, monthExpenses, expenses]);
+
+  const total = useMemo(() => visibleExpenses.reduce((s, e) => s + Number(e.amount), 0), [visibleExpenses]);
   const catTotals = useMemo(
     () => categoryTotalsForMonth(expenses, categories, selected).filter((t) => t.spent > 0),
     [expenses, categories, selected]
@@ -70,6 +90,36 @@ export default function History({
           className="font-mono text-xs text-muted hover:text-teal disabled:opacity-30 disabled:hover:text-muted"
         >
           newer →
+        </button>
+      </div>
+
+      <div className="flex gap-2 flex-wrap">
+        <button
+          className={`pill ${view === "week" && !hasInteracted ? "bg-amber/10 text-amber border border-amber" : view === "week" ? "border-teal text-teal" : ""}`}
+          onClick={() => {
+            setView("week");
+            setHasInteracted(true);
+          }}
+        >
+          this week
+        </button>
+        <button
+          className={`pill ${view === "month" ? "border-teal text-teal" : ""}`}
+          onClick={() => {
+            setView("month");
+            setHasInteracted(true);
+          }}
+        >
+          this month
+        </button>
+        <button
+          className={`pill ${view === "all" ? "border-teal text-teal" : ""}`}
+          onClick={() => {
+            setView("all");
+            setHasInteracted(true);
+          }}
+        >
+          all time
         </button>
       </div>
 
@@ -120,11 +170,11 @@ export default function History({
       )}
 
       <ExpenseListTable
-        expenses={monthExpenses}
+        expenses={visibleExpenses}
         categories={categories}
         currency={currency}
         onChanged={onChanged}
-        exportFilename={`expenses-${selected}.csv`}
+        exportFilename={`expenses-${view === "month" ? selected : view}.csv`}
       />
     </div>
   );

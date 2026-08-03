@@ -11,10 +11,11 @@ import ExpenseLog from "@/components/ExpenseLog";
 import History from "@/components/History";
 import CompareMonths from "@/components/CompareMonths";
 import CategoryBreakdown from "@/components/CategoryBreakdown";
+import RecurringExpenses from "@/components/RecurringExpenses";
 import SettingsPanel from "@/components/SettingsPanel";
 import CategoryOnboarding from "@/components/CategoryOnboarding";
 
-type Tab = "home" | "log" | "history" | "compare" | "categories" | "settings";
+type Tab = "home" | "history" | "compare" | "recurring" | "settings";
 
 export default function Dashboard({ session }: { session: Session }) {
   const userId = session.user.id;
@@ -63,6 +64,37 @@ export default function Dashboard({ session }: { session: Session }) {
     loadAll();
   }, [loadAll]);
 
+  // Real-time sync: subscribe to expense table changes
+  useEffect(() => {
+    const channel = supabase
+      .channel(`expenses:${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "expenses",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            setExpenses((prev) => [payload.new as Expense, ...prev]);
+          } else if (payload.eventType === "UPDATE") {
+            setExpenses((prev) =>
+              prev.map((e) => (e.id === payload.new.id ? (payload.new as Expense) : e))
+            );
+          } else if (payload.eventType === "DELETE") {
+            setExpenses((prev) => prev.filter((e) => e.id !== payload.old.id));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId]);
+
   const monthTotal = useMemo(
     () => totalForMonth(expenses, currentMonthKey()),
     [expenses]
@@ -88,8 +120,9 @@ export default function Dashboard({ session }: { session: Session }) {
     );
   }
 
-  const remaining = settings.salary - monthTotal;
-  const usedPct = settings.salary > 0 ? Math.min(100, (monthTotal / settings.salary) * 100) : 0;
+  const disposable = settings.salary - settings.savings_goal;
+  const remaining = disposable - monthTotal;
+  const usedPct = disposable > 0 ? Math.min(100, (monthTotal / disposable) * 100) : 0;
 
   return (
     <div className="min-h-screen">
@@ -99,28 +132,37 @@ export default function Dashboard({ session }: { session: Session }) {
         {tab === "home" && (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <KpiCard label="Salary" value={`${settings.salary.toFixed(0)} ${settings.currency}`} />
+              <KpiCard label="Goal to save" value={`${settings.savings_goal.toFixed(0)} ${settings.currency}`} />
               <KpiCard label="Spent this month" value={`${monthTotal.toFixed(0)} ${settings.currency}`} accent="amber" />
               <KpiCard label="Remaining" value={`${remaining.toFixed(0)} ${settings.currency}`} accent={remaining < 0 ? "danger" : "teal"} />
               <KpiCard label="Used" value={`${usedPct.toFixed(0)}%`} />
             </div>
+              <div className="card p-4">
+                <div className="text-sm font-mono text-faint mb-2">Quick summary</div>
+                {settings.salary > 0 ? (
+                  <div className="text-sm">
+                    <div className="mb-1">
+                      <strong>Your goal:</strong> save {((settings.savings_goal / settings.salary) * 100 || 0).toFixed(0)}% of your salary ({settings.savings_goal.toFixed(0)} {settings.currency}).
+                    </div>
+                    <div>
+                      <strong>Spendable:</strong> {((settings.salary - settings.savings_goal) || 0).toFixed(0)} {settings.currency} — that's {(((settings.salary - settings.savings_goal) / settings.salary) * 100 || 0).toFixed(0)}% of your salary.
+                    </div>
+                  
+                  </div>
+                ) : (
+                  <div className="text-sm text-muted">Set your monthly salary in Settings to get personalized goals.</div>
+                )}
+              </div>
             <AddExpenseForm userId={userId} categories={categories} onAdded={loadAll} />
             <ExpenseLog
-              expenses={expenses.slice(0, 8)}
+              expenses={expenses}
               categories={categories}
               currency={settings.currency}
               onChanged={loadAll}
+              limit={8}
+              fixedFilter={"today"}
             />
           </>
-        )}
-
-        {tab === "log" && (
-          <ExpenseLog
-            expenses={expenses}
-            categories={categories}
-            currency={settings.currency}
-            onChanged={loadAll}
-          />
         )}
 
         {tab === "history" && (
@@ -140,18 +182,24 @@ export default function Dashboard({ session }: { session: Session }) {
           />
         )}
 
-        {tab === "categories" && (
-          <CategoryBreakdown
+        {/* Categories are now available under Settings (below) */}
+
+        {tab === "recurring" && (
+          <RecurringExpenses
             userId={userId}
             categories={categories}
-            expenses={expenses}
-            currency={settings.currency}
             onChanged={loadAll}
           />
         )}
 
         {tab === "settings" && (
-          <SettingsPanel userId={userId} settings={settings} onChanged={loadAll} />
+          <SettingsPanel
+            userId={userId}
+            settings={settings}
+            onChanged={loadAll}
+            categories={categories}
+            expenses={expenses}
+          />
         )}
       </main>
     </div>

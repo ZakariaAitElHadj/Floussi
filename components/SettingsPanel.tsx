@@ -2,21 +2,26 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import type { UserSettings } from "@/lib/types";
+import type { UserSettings, Category, Expense } from "@/lib/types";
+import CategoryBreakdown from "@/components/CategoryBreakdown";
 
 export default function SettingsPanel({
   userId,
   settings,
   onChanged,
+  categories,
+  expenses,
 }: {
   userId: string;
   settings: UserSettings;
   onChanged: () => void;
+  categories?: Category[];
+  expenses?: Expense[];
 }) {
-  const [salary, setSalary] = useState(String(settings.salary));
   const [savingsGoal, setSavingsGoal] = useState(String(settings.savings_goal));
   const [currency, setCurrency] = useState(settings.currency);
   const [saved, setSaved] = useState(false);
+  const [salary, setSalary] = useState(String(settings.salary));
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +39,18 @@ export default function SettingsPanel({
   };
 
   return (
-    <form onSubmit={save} className="card p-5 space-y-4 max-w-sm">
+    <div className="space-y-6">
+      
+      {/* Category management lives inside settings for mobile friendliness */}
+      <CategoryBreakdown
+        userId={userId}
+        categories={categories ?? []}
+        expenses={expenses ?? []}
+        currency={settings.currency}
+        onChanged={onChanged}
+      />
+
+      <form onSubmit={save} className="card p-5 space-y-4 max-w-sm">
       <div className="font-mono text-xs text-faint uppercase tracking-wide">
         Settings
       </div>
@@ -70,6 +86,16 @@ export default function SettingsPanel({
       >
         {saved ? "saved ✓" : "save settings"}
       </button>
-    </form>
+        <button
+          type="button"
+          onClick={() => supabase.auth.signOut()}
+          className="w-full mt-2 bg-danger/10 border border-danger text-danger font-mono text-sm py-2.5 rounded-lg hover:bg-danger/20 transition-colors"
+        >
+          sign out
+        </button>
+      </form>
+
+      
+    </div>
   );
 }

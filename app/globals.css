@@ -21,13 +21,15 @@ html, body {
   border-radius: 12px;
 }
 
-.pill {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
-  border: 1px solid #2A3547;
-  border-radius: 20px;
-  padding: 4px 10px;
-  color: #8A94A6;
+@layer components {
+  .pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    border: 1px solid #2A3547;
+    border-radius: 20px;
+    padding: 4px 10px;
+    color: #8A94A6;
+  }
 }
 
 input, select {

@@ -12,33 +12,39 @@ export default function ExpenseLog({
   categories,
   currency,
   onChanged,
+  limit,
+  fixedFilter,
 }: {
   expenses: Expense[];
   categories: Category[];
   currency: string;
   onChanged: () => void;
+  limit?: number;
+  fixedFilter?: Filter;
 }) {
-  const [filter, setFilter] = useState<Filter>("month");
+  const [filter, setFilter] = useState<Filter>(fixedFilter ?? "month");
 
   const filtered = useMemo(() => {
     const now = new Date();
+    const effectiveFilter = fixedFilter ?? filter;
     return expenses.filter((e) => {
       const d = new Date(e.expense_date + "T00:00:00");
-      if (filter === "today") {
+      if (effectiveFilter === "today") {
         return e.expense_date === now.toISOString().slice(0, 10);
       }
-      if (filter === "week") {
+      if (effectiveFilter === "week") {
         const start = new Date(now);
-        start.setDate(now.getDate() - now.getDay());
+        // last 7 days
+        start.setDate(now.getDate() - 6);
         start.setHours(0, 0, 0, 0);
-        return d >= start;
+        return d >= start && d <= now;
       }
-      if (filter === "month") {
+      if (effectiveFilter === "month") {
         return monthKeyOf(e.expense_date) === currentMonthKey();
       }
       return true;
     });
-  }, [expenses, filter]);
+  }, [expenses, filter, fixedFilter]);
 
   const filters: { id: Filter; label: string }[] = [
     { id: "today", label: "today" },
@@ -49,20 +55,22 @@ export default function ExpenseLog({
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 flex-wrap">
-        {filters.map((f) => (
-          <button
-            key={f.id}
-            onClick={() => setFilter(f.id)}
-            className={`pill ${filter === f.id ? "border-teal text-teal" : ""}`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      {!fixedFilter && (
+        <div className="flex gap-2 flex-wrap">
+          {filters.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setFilter(f.id)}
+              className={`pill ${filter === f.id ? "border-teal text-teal" : ""}`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <ExpenseListTable
-        expenses={filtered}
+        expenses={typeof limit === "number" && limit > 0 ? filtered.slice(0, limit) : filtered}
         categories={categories}
         currency={currency}
         onChanged={onChanged}

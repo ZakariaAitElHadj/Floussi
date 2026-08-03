@@ -26,6 +26,12 @@ export default function ExpenseListTable({
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("date-desc");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+  const [editCategoryId, setEditCategoryId] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const categoryMap = useMemo(() => {
     const map = new Map<string, Category>();
@@ -57,6 +63,37 @@ export default function ExpenseListTable({
 
   const remove = async (id: string) => {
     await supabase.from("expenses").delete().eq("id", id);
+    onChanged();
+  };
+
+  const startEditing = (expense: Expense) => {
+    setEditingId(expense.id);
+    setEditName(expense.name);
+    setEditAmount(String(expense.amount));
+    setEditCategoryId(expense.category_id ?? "");
+    setEditDate(expense.expense_date);
+  };
+
+  const cancelEditing = () => {
+    setEditingId(null);
+  };
+
+  const saveEdit = async () => {
+    if (!editingId || !editName.trim() || !editAmount || Number(editAmount) <= 0) {
+      return;
+    }
+    setSavingEdit(true);
+    await supabase
+      .from("expenses")
+      .update({
+        name: editName.trim(),
+        amount: Number(editAmount),
+        category_id: editCategoryId || null,
+        expense_date: editDate,
+      })
+      .eq("id", editingId);
+    setSavingEdit(false);
+    setEditingId(null);
     onChanged();
   };
 
@@ -98,29 +135,90 @@ export default function ExpenseListTable({
         )}
         {visible.map((e) => {
           const cat = e.category_id ? categoryMap.get(e.category_id) : null;
+          const isEditing = editingId === e.id;
           return (
-            <div key={e.id} className="flex items-center justify-between px-5 py-3">
-              <div className="flex items-center gap-3">
-                <span className="text-lg">{cat?.emoji ?? "•"}</span>
-                <div>
-                  <div className="text-sm">{e.name}</div>
-                  <div className="text-xs text-faint font-mono">
-                    {e.expense_date} · {cat?.name ?? "Uncategorized"}
+            <div key={e.id} className="flex flex-col gap-2 px-5 py-3">
+              {isEditing ? (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <input
+                      value={editName}
+                      onChange={(event) => setEditName(event.target.value)}
+                      className="col-span-2"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={editAmount}
+                      onChange={(event) => setEditAmount(event.target.value)}
+                    />
+                    <input
+                      type="date"
+                      value={editDate}
+                      onChange={(event) => setEditDate(event.target.value)}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+                    <select
+                      value={editCategoryId}
+                      onChange={(event) => setEditCategoryId(event.target.value)}
+                      className="w-full"
+                    >
+                      <option value="">Uncategorized</option>
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.emoji} {category.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={saveEdit}
+                      disabled={savingEdit}
+                      className="text-teal font-mono text-xs border border-teal rounded px-3 py-2"
+                    >
+                      {savingEdit ? "saving…" : "save"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cancelEditing}
+                      className="text-faint font-mono text-xs border border-border rounded px-3 py-2"
+                    >
+                      cancel
+                    </button>
                   </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="font-mono text-sm">
-                  {Number(e.amount).toFixed(2)} {currency}
-                </span>
-                <button
-                  onClick={() => remove(e.id)}
-                  className="text-faint hover:text-danger text-xs font-mono"
-                  aria-label={`Delete ${e.name}`}
-                >
-                  ✕
-                </button>
-              </div>
+              ) : (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-lg">{cat?.emoji ?? "•"}</span>
+                    <div>
+                      <div className="text-sm">{e.name}</div>
+                      <div className="text-xs text-faint font-mono">
+                        {e.expense_date} · {cat?.name ?? "Uncategorized"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-sm">
+                      {Number(e.amount).toFixed(2)} {currency}
+                    </span>
+                    <button
+                      onClick={() => startEditing(e)}
+                      className="text-teal hover:text-ink text-xs font-mono"
+                    >
+                      edit
+                    </button>
+                    <button
+                      onClick={() => remove(e.id)}
+                      className="text-faint hover:text-danger text-xs font-mono"
+                      aria-label={`Delete ${e.name}`}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
